@@ -43,6 +43,14 @@ Kontrak model: semua model mewarisi `src.base.BaseModel` (`fit`, `predict`, `pre
 
 Tes dasar: `python tests/test_base.py`
 
+Submission Kaggle klasifikasi: metrik **ROC AUC**, kolom `target` berisi **probabilitas** kelas 1 (bukan label 0/1). Karena itu setiap model klasifikasi wajib mengimplementasikan `predict_proba`.
+
+```python
+from src.submission import make_submission, check_against_sample
+sub = make_submission(model, X_test, test_ids)   # -> output/submission.csv
+check_against_sample(sub)
+```
+
 ## Model
 
 | Model | Implementasi |
