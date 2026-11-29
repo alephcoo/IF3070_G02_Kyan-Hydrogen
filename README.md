@@ -1,0 +1,67 @@
+# IF3070_G02_KyanHydrogen
+
+Tugas Besar 2 IF3070 Dasar Inteligensi Artifisial (Supervised Learning) T.A. 2026/2027.
+
+Kasus: **Klasifikasi Phishing** (Kaggle Klasifikasi) dan **Regresi Rating Pemain Sepak Bola** (Kaggle Regresi).
+
+## Struktur Repository
+
+```
+src/         source code (base.py, preprocessing.py, implementasi model from scratch)
+notebooks/   EDA dan notebook utama
+docs/        laporan PDF
+output/      hasil run algoritma
+data/        dataset Kaggle (tidak di-commit, lihat .gitignore)
+```
+
+## Setup
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |   Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Unduh `train.csv` dan `test.csv` dari halaman Data kompetisi Kaggle, lalu taruh di folder `data/`.
+
+## Cara Run
+
+Pipeline preprocessing (klasifikasi):
+
+```python
+from src.preprocessing import prepare
+X_train, y_train, X_val, y_val, X_test, test_ids, prep = prepare("data/train.csv", "data/test.csv")
+```
+
+- Split train/val dilakukan paling awal (`stratify=y`, `random_state=42`).
+- Semua statistik (median, mean, std, threshold skew) dihitung hanya dari train.
+- Test tidak pernah dipakai untuk fit.
+
+EDA: buka `notebooks/01_eda_preprocessing.ipynb` lalu **Run All**.
+
+Kontrak model: semua model mewarisi `src.base.BaseModel` (`fit`, `predict`, `predict_proba`, `save`, `load`).
+
+Tes dasar: `python tests/test_base.py`
+
+## Model
+
+| Model | Implementasi |
+|---|---|
+| Decision Tree (CART) | from scratch + scikit-learn |
+| KNN | from scratch + scikit-learn |
+| Naive Bayes | from scratch + scikit-learn |
+| Linear Regression (L1/L2) | from scratch + scikit-learn |
+
+## Pembagian Tugas
+
+| Anggota | NIM | Peran | Tugas |
+|---|---|---|---|
+| Orang 1 | _isi_ | Leader & Data Engineer | Setup repo, kontrak `src/`, EDA & preprocessing klasifikasi, save/load, integrasi notebook, laporan & release |
+| Orang 2 | _isi_ | DTL Specialist | Decision Tree (CART) from scratch + komparasi sklearn |
+| Orang 3 | _isi_ | KNN Specialist | KNN from scratch + komparasi sklearn, tuning Kaggle |
+| Orang 4 | _isi_ | Naive Bayes Specialist | Naive Bayes from scratch + komparasi sklearn, feature selection/PCA |
+| Orang 5 | _isi_ | Regression Specialist | EDA & preprocessing regresi, Linear Regression from scratch |
+
+## Catatan
+
+Referensi, pustaka eksternal, dan adaptasi algoritma dicantumkan di komentar kode dan di laporan.
