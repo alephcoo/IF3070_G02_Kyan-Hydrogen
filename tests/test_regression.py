@@ -5,7 +5,11 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-from src.regression import RegressionFeatureEngineer, RegressionPreprocessor
+from src.regression import (
+    LinearRegressionScratch,
+    RegressionPositionFeatureEngineer,
+    RegressionPreprocessor,
+)
 
 
 def sample_frame(n):
@@ -36,43 +40,37 @@ def sample_frame(n):
     return frame
 
 
-def test_feature_engineering_uses_fitted_training_schema():
+def test_position_feature_engineering_builds_one_penalized_design():
     frame = sample_frame(40)
     train, validation = frame.iloc[:32], frame.iloc[32:]
     preprocessor = RegressionPreprocessor().fit(train)
     X_train, _ = preprocessor.transform(train)
     X_validation, _ = preprocessor.transform(validation)
 
-    engineer = RegressionFeatureEngineer().fit(X_train, preprocessor)
-    train_features = engineer.transform(X_train)
-    validation_features = engineer.transform(X_validation)
+    engineer = RegressionPositionFeatureEngineer(min_position_samples=5).fit(
+        X_train, preprocessor, train
+    )
+    train_features = engineer.transform(X_train, train)
+    validation_features = engineer.transform(X_validation, validation)
 
-    assert train_features.shape[1] > X_train.shape[1]
-    assert validation_features.shape == (len(validation), train_features.shape[1])
+    assert validation_features.shape[1] == train_features.shape[1]
+    assert engineer.penalty_weights_.shape == (train_features.shape[1],)
+    assert np.any(engineer.penalty_weights_ == 0.0)
     assert np.isfinite(train_features).all()
     assert np.isfinite(validation_features).all()
 
 
-def test_feature_engineering_rejects_unfitted_or_mismatched_input():
-    engineer = RegressionFeatureEngineer()
-    try:
-        engineer.transform(np.zeros((2, 1)))
-        raise AssertionError("transform harus menolak feature engineer yang belum di-fit")
-    except RuntimeError:
-        pass
+def test_scratch_regression_accepts_unpenalized_features():
+    X = np.linspace(-1.0, 1.0, 80)[:, None]
+    y = 4.0 * X[:, 0] + 7.0
+    model = LinearRegressionScratch(
+        penalty="l2", alpha=1.0, learning_rate=0.03, max_iter=5000
+    ).fit(X, y, penalty_weights=np.array([0.0]))
 
-    frame = sample_frame(12)
-    preprocessor = RegressionPreprocessor().fit(frame)
-    X, _ = preprocessor.transform(frame)
-    engineer.fit(X, preprocessor)
-    try:
-        engineer.transform(X[:, :-1])
-        raise AssertionError("transform harus menolak jumlah fitur yang berbeda")
-    except ValueError:
-        pass
+    assert abs(model.coef_[0] - 4.0) < 0.002
 
 
 if __name__ == "__main__":
-    test_feature_engineering_uses_fitted_training_schema()
-    test_feature_engineering_rejects_unfitted_or_mismatched_input()
+    test_position_feature_engineering_builds_one_penalized_design()
+    test_scratch_regression_accepts_unpenalized_features()
     print("OK: semua tes regresi lolos")
