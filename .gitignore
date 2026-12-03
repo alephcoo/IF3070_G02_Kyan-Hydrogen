@@ -3,6 +3,7 @@ __pycache__/
 .ipynb_checkpoints/
 data/
 *.csv
+!output/submission_regression.csv
 *.pkl
 *.joblib
 .DS_Store
