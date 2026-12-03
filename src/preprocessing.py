@@ -14,6 +14,16 @@ ID_COL = "id"
 RANDOM_STATE = 42
 
 
+def classification_data_dir(project_dir):
+    """Use the notebook's data directory, with fallback to the older KNN layout."""
+    data = project_dir / "data"
+    required_files = ("train.csv", "test.csv", "sample_submission.csv")
+    for candidate in (data, data / "classification"):
+        if all((candidate / filename).is_file() for filename in required_files):
+            return candidate
+    raise FileNotFoundError(f"Letakkan {', '.join(required_files)} dari Kaggle Klasifikasi di {data}.")
+
+
 def load_data(train_path="data/train.csv", test_path="data/test.csv"):
     return pd.read_csv(train_path), pd.read_csv(test_path)
 

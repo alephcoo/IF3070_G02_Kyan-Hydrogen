@@ -9,7 +9,14 @@ from sklearn.metrics import f1_score, roc_auc_score
 from sklearn.neighbors import KNeighborsClassifier
 
 from .knn import KNN
-from .preprocessing import ID_COL, Preprocessor, drop_duplicates_train, load_data, prepare
+from .preprocessing import (
+    ID_COL,
+    Preprocessor,
+    classification_data_dir,
+    drop_duplicates_train,
+    load_data,
+    prepare,
+)
 from .submission import check_against_sample, make_submission
 
 
@@ -55,14 +62,10 @@ def save_plot(results, filepath):
 
 
 def run():
-    data_dir = PROJECT_DIR / "data" / "classification"
+    data_dir = classification_data_dir(PROJECT_DIR)
     output_dir = PROJECT_DIR / "output"
     train_path, test_path = data_dir / "train.csv", data_dir / "test.csv"
     sample_path = data_dir / "sample_submission.csv"
-    missing = [path.name for path in (train_path, test_path, sample_path) if not path.is_file()]
-    if missing:
-        raise FileNotFoundError(f"File belum ada di {data_dir}: {', '.join(missing)}")
-
     X_train, y_train, X_val, y_val, *_ = prepare(train_path, test_path)
     results = evaluate(X_train, y_train, X_val, y_val)
     scratch = results.loc[results["model"] == "NumPy"]

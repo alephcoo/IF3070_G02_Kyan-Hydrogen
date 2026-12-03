@@ -6,7 +6,14 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 
 from .base import BaseModel
-from .preprocessing import ID_COL, Preprocessor, drop_duplicates_train, load_data, prepare
+from .preprocessing import (
+    ID_COL,
+    Preprocessor,
+    classification_data_dir,
+    drop_duplicates_train,
+    load_data,
+    prepare,
+)
 from .submission import check_against_sample, make_submission
 
 
@@ -69,7 +76,7 @@ class WeightedManhattanKNN(BaseModel):
 
 def run():
     root = Path(__file__).resolve().parents[1]
-    data = root / "data" / "classification"
+    data = classification_data_dir(root)
     train_path, test_path = data / "train.csv", data / "test.csv"
     X_train, y_train, X_val, y_val, *_ = prepare(train_path, test_path)
     model = WeightedManhattanKNN().fit(X_train, y_train)
