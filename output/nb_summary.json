@@ -1,0 +1,38 @@
+{
+  "baseline_gaussian_nb": {
+    "acc": 0.7178,
+    "prec": 0.9358,
+    "rec": 0.4702,
+    "f1": 0.6259,
+    "auc": 0.8957
+  },
+  "mixed_gaussian_categorical_nb": {
+    "mode": "Mixed NB (Gaussian + Categorical alpha=0.1)",
+    "n_num": 66,
+    "n_cat": 17,
+    "acc": 0.8399,
+    "prec": 0.8401,
+    "rec": 0.8412,
+    "f1": 0.8407,
+    "auc": 0.8961
+  },
+  "best_feature_selection_nb": {
+    "k_features": 15.0,
+    "acc": 0.8854,
+    "prec": 0.8878,
+    "rec": 0.8834,
+    "f1": 0.8856,
+    "auc": 0.9413
+  },
+  "best_pca_nb": {
+    "spec": "10",
+    "n_comp": 10,
+    "var_explained": 0.3891,
+    "acc_ours": 0.7956,
+    "acc_sklearn": 0.7956,
+    "f1_ours": 0.7842,
+    "f1_sklearn": 0.7842,
+    "auc_ours": 0.8863,
+    "auc_sklearn": 0.8863
+  }
+}
