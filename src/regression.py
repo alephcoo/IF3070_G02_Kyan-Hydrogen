@@ -106,6 +106,113 @@ class RegressionPreprocessor:
             return pickle.load(file)
 
 
+class RegressionFeatureEngineer:
+    """Create standardized nonlinear features for one linear regression model."""
+
+    LOG_COLUMNS = ("nilai_pasar", "gaji", "klausul_pelepasan")
+    POLYNOMIAL_COLUMNS = (
+        "reaksi",
+        "potensi",
+        "ketenangan",
+        "usia",
+        "reputasi_internasional",
+        "visi",
+        "umpan_pendek",
+        "level_liga",
+        "kontrol_bola",
+        "akselerasi",
+    )
+    POSITION_INTERACTION_COLUMNS = (
+        "reaksi",
+        "potensi",
+        "ketenangan",
+        "reputasi_internasional",
+        "kesadaran_menjaga",
+        "visi",
+        "penyelesaian",
+        "umpan_pendek",
+        "umpan_panjang",
+        "kekuatan_tembakan",
+        "akselerasi",
+        "intersepsi",
+        "tekel_berdiri",
+        "akurasi_sundulan",
+        "kiper_refleks",
+        "kiper_posisi",
+        "kiper_menangkap",
+        "kiper_menyelam",
+    )
+
+    def __init__(self):
+        self.feature_columns_ = None
+        self.numeric_mean_ = None
+        self.numeric_std_ = None
+        self.feature_mean_ = None
+        self.feature_std_ = None
+
+    def _expand(self, X):
+        X = np.asarray(X, dtype=np.float64)
+        if X.ndim != 2 or X.shape[1] != len(self.feature_columns_):
+            raise ValueError("X must match the fitted preprocessing feature columns")
+        if not np.isfinite(X).all():
+            raise ValueError("X must contain only finite values")
+
+        indices = {name: index for index, name in enumerate(self.feature_columns_)}
+        features = [X]
+        for column in self.LOG_COLUMNS:
+            if column in indices:
+                index = indices[column]
+                raw = X[:, index] * self.numeric_std_[index] + self.numeric_mean_[index]
+                features.append(np.log1p(np.clip(raw, 0.0, None))[:, None])
+
+        selected = [
+            indices[column]
+            for column in self.POLYNOMIAL_COLUMNS
+            if column in indices
+        ]
+        for index in selected:
+            features.append((X[:, index] ** 2)[:, None])
+        for left in range(len(selected)):
+            for right in range(left + 1, len(selected)):
+                features.append((X[:, selected[left]] * X[:, selected[right]])[:, None])
+
+        positions = [
+            index
+            for index, name in enumerate(self.feature_columns_)
+            if name.startswith("posisi_utama_")
+        ]
+        position_features = [
+            indices[column]
+            for column in self.POSITION_INTERACTION_COLUMNS
+            if column in indices
+        ]
+        for position in positions:
+            for feature in position_features:
+                features.append((X[:, position] * X[:, feature])[:, None])
+        return np.column_stack(features)
+
+    def fit(self, X, preprocessor):
+        if preprocessor.feature_columns_ is None:
+            raise RuntimeError("Fit the preprocessor before feature engineering")
+        self.feature_columns_ = list(preprocessor.feature_columns_)
+        self.numeric_mean_ = preprocessor.mean_.to_numpy(dtype=np.float64)
+        self.numeric_std_ = preprocessor.std_.to_numpy(dtype=np.float64)
+        expanded = self._expand(X)
+        self.feature_mean_ = expanded.mean(axis=0)
+        self.feature_std_ = expanded.std(axis=0)
+        self.feature_std_[self.feature_std_ == 0.0] = 1.0
+        return self
+
+    def transform(self, X):
+        if self.feature_mean_ is None:
+            raise RuntimeError("Fit the feature engineer before transforming data")
+        expanded = self._expand(X)
+        transformed = (expanded - self.feature_mean_) / self.feature_std_
+        if not np.isfinite(transformed).all():
+            raise ValueError("Engineered features must contain only finite values")
+        return transformed
+
+
 def split_regression_data(
     frame, val_size=0.2, random_state=RANDOM_STATE, target=TARGET_COL
 ):

@@ -21,6 +21,7 @@ from src.regression import (
     ID_COL,
     LinearRegressionScratch,
     RANDOM_STATE,
+    RegressionFeatureEngineer,
     RegressionPreprocessor,
     TARGET_COL,
     regression_metrics,
@@ -64,7 +65,9 @@ def save_eda_plots(train_frame, output_dir):
     plt.close(fig)
 
 
-def save_validation_plots(y_true, y_pred, output_dir):
+def save_validation_plots(
+    y_true, y_pred, output_dir, filename="regression_validation.png"
+):
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
     axes[0].scatter(y_true, y_pred, alpha=0.35, s=12)
     lower = min(float(np.min(y_true)), float(np.min(y_pred)))
@@ -77,7 +80,7 @@ def save_validation_plots(y_true, y_pred, output_dir):
     axes[1].axhline(0, color="red", linestyle="--")
     axes[1].set(title="Residual", xlabel="Rating prediksi", ylabel="Aktual - prediksi")
     fig.tight_layout()
-    fig.savefig(os.path.join(output_dir, "regression_validation.png"), dpi=150)
+    fig.savefig(os.path.join(output_dir, filename), dpi=150)
     plt.close(fig)
 
 
@@ -155,8 +158,36 @@ def run(data_dir=None, output_dir=None):
     for name, model in candidates:
         model.fit(X_train, y_train)
         predicted = model.predict(X_validation)
+        if isinstance(model, LinearRegressionScratch):
+            predicted = np.clip(predicted, np.min(y_train), np.max(y_train))
         predictions[name] = predicted
         results.append({"Model": name, **regression_metrics(y_validation, predicted)})
+
+    polynomial_name = "Scratch Polynomial L2"
+    polynomial_regularization = 0.001
+    feature_engineer = RegressionFeatureEngineer().fit(X_train, preprocessor)
+    X_train_polynomial = feature_engineer.transform(X_train)
+    X_validation_polynomial = feature_engineer.transform(X_validation)
+    polynomial_model = LinearRegressionScratch(
+        penalty="l2",
+        alpha=polynomial_regularization,
+        learning_rate=0.03,
+        max_iter=5000,
+        tol=1e-7,
+        random_state=RANDOM_STATE,
+    ).fit(X_train_polynomial, y_train)
+    polynomial_prediction = np.clip(
+        polynomial_model.predict(X_validation_polynomial),
+        np.min(y_train),
+        np.max(y_train),
+    )
+    predictions[polynomial_name] = polynomial_prediction
+    results.append(
+        {
+            "Model": polynomial_name,
+            **regression_metrics(y_validation, polynomial_prediction),
+        }
+    )
 
     ensemble_name = "Position-aware ensemble"
     ensemble = PositionAwareRegressionEnsemble().fit(fit_frame)
@@ -175,28 +206,52 @@ def run(data_dir=None, output_dir=None):
     )
     print(results_frame.to_string(index=False, float_format=lambda value: f"{value:.4f}"))
 
-    best_name = results_frame.loc[0, "Model"]
+    scratch_models = {
+        name: model
+        for name, model in candidates
+        if isinstance(model, LinearRegressionScratch)
+    }
+    scratch_models[polynomial_name] = polynomial_model
+    scratch_results = results_frame[
+        results_frame["Model"].isin(scratch_models)
+    ]
+    if scratch_results.empty:
+        raise RuntimeError("Tidak ada kandidat Linear Regression from scratch")
+    submission_model_name = scratch_results.iloc[0]["Model"]
     save_validation_plots(
-        y_validation, predictions[best_name], output_dir
+        y_validation,
+        predictions[submission_model_name],
+        output_dir,
     )
 
-    if best_name == ensemble_name:
-        best_model = PositionAwareRegressionEnsemble().fit(train_frame)
-        full_preprocessor = best_model.preprocessor_
-        test_prediction = best_model.predict(test_frame)
-    else:
-        best_model = dict(candidates)[best_name]
-        full_preprocessor = RegressionPreprocessor().fit(train_frame)
-        X_full, y_full = full_preprocessor.transform(train_frame)
-        X_test, _ = full_preprocessor.transform(test_frame)
-        best_model.fit(X_full, y_full)
-        test_prediction = best_model.predict(X_test)
+    best_model = scratch_models[submission_model_name]
+
+    full_preprocessor = RegressionPreprocessor().fit(train_frame)
+    X_full, y_full = full_preprocessor.transform(train_frame)
+    X_test, _ = full_preprocessor.transform(test_frame)
+    full_feature_engineer = None
+    if submission_model_name == polynomial_name:
+        full_feature_engineer = RegressionFeatureEngineer().fit(
+            X_full, full_preprocessor
+        )
+        X_full = full_feature_engineer.transform(X_full)
+        X_test = full_feature_engineer.transform(X_test)
+    best_model.fit(X_full, y_full)
+    test_prediction = np.clip(
+        best_model.predict(X_test), np.min(y_full), np.max(y_full)
+    )
 
     pipeline_path = os.path.join(output_dir, "regression_pipeline.pkl")
     with open(pipeline_path, "wb") as file:
-        pickle.dump({"preprocessor": full_preprocessor, "model": best_model}, file)
-    if isinstance(best_model, LinearRegressionScratch):
-        best_model.save(os.path.join(output_dir, "regression_model.pkl"))
+        pickle.dump(
+            {
+                "preprocessor": full_preprocessor,
+                "feature_engineer": full_feature_engineer,
+                "model": best_model,
+            },
+            file,
+        )
+    best_model.save(os.path.join(output_dir, "regression_model.pkl"))
 
     submission = pd.DataFrame(
         {ID_COL: test_frame[ID_COL], TARGET_COL: test_prediction}
@@ -207,9 +262,10 @@ def run(data_dir=None, output_dir=None):
             raise ValueError("Kolom submission tidak sesuai sample_submission.csv")
         if not submission[ID_COL].equals(sample[ID_COL]):
             raise ValueError("Urutan id tidak sesuai sample_submission.csv")
-    submission.to_csv(
-        os.path.join(output_dir, "submission_regression_blend.csv"), index=False
-    )
+    submission_path = os.path.join(output_dir, "submission_regression.csv")
+    submission.to_csv(submission_path, index=False)
+    print(f"Model submission (single scratch model): {submission_model_name}")
+    print(f"Submission tersimpan: {submission_path}")
 
 
 def main():

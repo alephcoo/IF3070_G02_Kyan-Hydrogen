@@ -45,11 +45,11 @@ Eksperimen dan submission regresi rating pemain:
 python -m src.run_regression --data-dir data/regression
 ```
 
-Letakkan `train.csv`, `test.csv`, dan `sample_submission.csv` di folder tersebut. Script membandingkan model pada validation split, melatih model dengan skor RMSE terbaik menggunakan seluruh data train, lalu menyimpan submission di `output/submission_regression_blend.csv`.
+Letakkan `train.csv`, `test.csv`, dan `sample_submission.csv` di folder tersebut. Script membandingkan kandidat pada validation split, lalu memilih satu Linear Regression from scratch (linear atau dengan feature engineering polinomial) dengan RMSE validasi terbaik dan melatihnya ulang menggunakan seluruh data train. Model scikit-learn dan ensemble hanya digunakan sebagai pembanding; keduanya tidak digunakan untuk submission. Hasil single-model disimpan di `output/submission_regression.csv`.
 
 Kontrak model: semua model mewarisi `src.base.BaseModel` (`fit`, `predict`, `predict_proba`, `save`, `load`).
 
-Tes dasar: `python tests/test_base.py`
+Tes dasar: `python tests/test_base.py` dan `python tests/test_regression.py`
 
 Submission Kaggle klasifikasi: metrik **ROC AUC**, kolom `target` berisi **probabilitas** kelas 1 (bukan label 0/1). Karena itu setiap model klasifikasi wajib mengimplementasikan `predict_proba`.
 
