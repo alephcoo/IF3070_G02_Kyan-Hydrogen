@@ -10,16 +10,23 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import (
+    ExtraTreesRegressor,
+    HistGradientBoostingRegressor,
+    VotingRegressor,
+)
 from sklearn.linear_model import Lasso, LinearRegression, Ridge
 
 from src.regression import (
     ID_COL,
     LinearRegressionScratch,
+    RANDOM_STATE,
     RegressionPreprocessor,
     TARGET_COL,
     regression_metrics,
     split_regression_data,
 )
+from src.regression_ensemble import PositionAwareRegressionEnsemble
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 
@@ -95,6 +102,20 @@ def run(data_dir=None, output_dir=None):
     X_validation, y_validation = preprocessor.transform(validation_frame)
 
     regularization = 0.01
+    extra_trees = ExtraTreesRegressor(
+        n_estimators=400,
+        max_features=0.9,
+        n_jobs=-1,
+        random_state=RANDOM_STATE,
+    )
+    hist_gradient_boosting = HistGradientBoostingRegressor(
+        max_iter=500,
+        learning_rate=0.08,
+        max_leaf_nodes=15,
+        l2_regularization=1.0,
+        early_stopping=True,
+        random_state=RANDOM_STATE,
+    )
     candidates = [
         (
             "Scratch Gradient Descent",
@@ -115,6 +136,18 @@ def run(data_dir=None, output_dir=None):
         ("sklearn LinearRegression", LinearRegression()),
         ("sklearn Ridge", Ridge(alpha=regularization * len(y_train))),
         ("sklearn Lasso", Lasso(alpha=regularization, max_iter=10000, tol=1e-4)),
+        ("sklearn ExtraTrees", extra_trees),
+        ("sklearn HistGradientBoosting", hist_gradient_boosting),
+        (
+            "HistGradientBoosting + ExtraTrees",
+            VotingRegressor(
+                estimators=[
+                    ("hist_gradient_boosting", hist_gradient_boosting),
+                    ("extra_trees", extra_trees),
+                ],
+                weights=[0.6, 0.4],
+            ),
+        ),
     ]
 
     results = []
@@ -125,6 +158,17 @@ def run(data_dir=None, output_dir=None):
         predictions[name] = predicted
         results.append({"Model": name, **regression_metrics(y_validation, predicted)})
 
+    ensemble_name = "Position-aware ensemble"
+    ensemble = PositionAwareRegressionEnsemble().fit(fit_frame)
+    ensemble_prediction = ensemble.predict(validation_frame)
+    predictions[ensemble_name] = ensemble_prediction
+    results.append(
+        {
+            "Model": ensemble_name,
+            **regression_metrics(y_validation, ensemble_prediction),
+        }
+    )
+
     results_frame = pd.DataFrame(results).sort_values("RMSE").reset_index(drop=True)
     results_frame.to_csv(
         os.path.join(output_dir, "regression_validation.csv"), index=False
@@ -132,15 +176,21 @@ def run(data_dir=None, output_dir=None):
     print(results_frame.to_string(index=False, float_format=lambda value: f"{value:.4f}"))
 
     best_name = results_frame.loc[0, "Model"]
-    best_model = dict(candidates)[best_name]
     save_validation_plots(
         y_validation, predictions[best_name], output_dir
     )
 
-    full_preprocessor = RegressionPreprocessor().fit(train_frame)
-    X_full, y_full = full_preprocessor.transform(train_frame)
-    X_test, _ = full_preprocessor.transform(test_frame)
-    best_model.fit(X_full, y_full)
+    if best_name == ensemble_name:
+        best_model = PositionAwareRegressionEnsemble().fit(train_frame)
+        full_preprocessor = best_model.preprocessor_
+        test_prediction = best_model.predict(test_frame)
+    else:
+        best_model = dict(candidates)[best_name]
+        full_preprocessor = RegressionPreprocessor().fit(train_frame)
+        X_full, y_full = full_preprocessor.transform(train_frame)
+        X_test, _ = full_preprocessor.transform(test_frame)
+        best_model.fit(X_full, y_full)
+        test_prediction = best_model.predict(X_test)
 
     pipeline_path = os.path.join(output_dir, "regression_pipeline.pkl")
     with open(pipeline_path, "wb") as file:
@@ -149,7 +199,7 @@ def run(data_dir=None, output_dir=None):
         best_model.save(os.path.join(output_dir, "regression_model.pkl"))
 
     submission = pd.DataFrame(
-        {ID_COL: test_frame[ID_COL], TARGET_COL: best_model.predict(X_test)}
+        {ID_COL: test_frame[ID_COL], TARGET_COL: test_prediction}
     )
     if os.path.isfile(sample_path):
         sample = pd.read_csv(sample_path)
@@ -158,7 +208,7 @@ def run(data_dir=None, output_dir=None):
         if not submission[ID_COL].equals(sample[ID_COL]):
             raise ValueError("Urutan id tidak sesuai sample_submission.csv")
     submission.to_csv(
-        os.path.join(output_dir, "submission_regression.csv"), index=False
+        os.path.join(output_dir, "submission_regression_blend.csv"), index=False
     )
 
 
