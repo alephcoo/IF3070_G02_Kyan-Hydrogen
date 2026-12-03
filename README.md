@@ -64,11 +64,11 @@ check_against_sample(sub)
 
 | Anggota | NIM | Peran | Tugas |
 |---|---|---|---|
-| Orang 1 | _isi_ | Leader & Data Engineer | Setup repo, kontrak `src/`, EDA & preprocessing klasifikasi, save/load, integrasi notebook, laporan & release |
-| Orang 2 | _isi_ | DTL Specialist | Decision Tree (CART) from scratch + komparasi sklearn |
-| Orang 3 | _isi_ | KNN Specialist | KNN from scratch + komparasi sklearn, tuning Kaggle |
-| Orang 4 | _isi_ | Naive Bayes Specialist | Naive Bayes from scratch + komparasi sklearn, feature selection/PCA |
-| Orang 5 | _isi_ | Regression Specialist | EDA & preprocessing regresi, Linear Regression from scratch |
+| Kyan Saktya Diraya | 18224105 | Leader & Data Engineer | Setup repo, kontrak `src/`, EDA & preprocessing klasifikasi, save/load, integrasi notebook, laporan & release |
+| Daysta | 11523033 | DTL Specialist | Decision Tree (CART) from scratch + visualisasi tree top-N + komparasi sklearn |
+| Andreas Saputra Tambun | 18224110 | KNN Specialist | KNN & Weighted Manhattan KNN from scratch + komparasi sklearn, tuning Kaggle |
+| Luthfi Al Pasha | 18224039 | Naive Bayes Specialist | Naive Bayes from scratch + komparasi sklearn, feature selection/PCA, visualisasi graf |
+| Muhammad Fariz Difa'urrahman | 18224028 | Regression Specialist | EDA & preprocessing regresi, Linear Regression from scratch (GD, L1 & L2) + komparasi sklearn |
 
 ## Catatan
 

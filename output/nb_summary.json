@@ -1,0 +1,44 @@
+{
+  "baseline_gaussian_nb": {
+    "acc": 0.7178,
+    "prec": 0.9358,
+    "rec": 0.4702,
+    "f1": 0.6259,
+    "auc": 0.8957
+  },
+  "mixed_gaussian_categorical_nb": {
+    "mode": "Mixed NB alpha=0.1",
+    "model": "scratch",
+    "n_num": 66,
+    "n_cat": 17,
+    "max_proba_diff": 1.4777068457760834e-13,
+    "acc": 0.8399,
+    "prec": 0.8401,
+    "rec": 0.8412,
+    "f1": 0.8407,
+    "auc": 0.8961
+  },
+  "best_k_from_5fold_cv": 83,
+  "best_feature_selection_nb": {
+    "k_features": 83,
+    "label": "all",
+    "model": "scratch",
+    "max_proba_diff": 1.1601830607332886e-13,
+    "acc": 0.8399,
+    "prec": 0.8401,
+    "rec": 0.8412,
+    "f1": 0.8407,
+    "auc": 0.8963
+  },
+  "best_pca_nb": {
+    "spec": "95%",
+    "n_comp": 26,
+    "var_explained": 0.9544,
+    "acc_ours": 0.7439,
+    "acc_sklearn": 0.7439,
+    "f1_ours": 0.716,
+    "f1_sklearn": 0.716,
+    "auc_ours": 0.8525,
+    "auc_sklearn": 0.8525
+  }
+}
