@@ -39,6 +39,14 @@ X_train, y_train, X_val, y_val, X_test, test_ids, prep = prepare("data/train.csv
 
 EDA: buka `notebooks/01_eda_preprocessing.ipynb` lalu **Run All**.
 
+Eksperimen dan submission regresi rating pemain:
+
+```bash
+python -m src.run_regression --data-dir data/regression
+```
+
+Letakkan `train.csv`, `test.csv`, dan `sample_submission.csv` di folder tersebut. Script membandingkan model pada validation split, melatih model dengan skor RMSE terbaik menggunakan seluruh data train, lalu menyimpan submission di `output/submission_regression_blend.csv`.
+
 Kontrak model: semua model mewarisi `src.base.BaseModel` (`fit`, `predict`, `predict_proba`, `save`, `load`).
 
 Tes dasar: `python tests/test_base.py`
