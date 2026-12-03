@@ -31,3 +31,13 @@ def check_against_sample(sub, sample_path="data/sample_submission.csv"):
     assert len(sub) == len(sample)
     assert (sub["id"].to_numpy() == sample["id"].to_numpy()).all(), "urutan/id tidak sama dengan sample"
     return True
+
+
+def make_submission_regresi(model, X_test, ids, path="output/submission_regresi.csv"):
+    """Submission Kaggle regresi: `id,target` dengan target = prediksi rating (float)."""
+    pred = np.asarray(model.predict(X_test), dtype=float)
+    sub = pd.DataFrame({"id": ids, "target": pred})
+    assert len(sub) == len(ids) and sub["id"].is_unique and np.isfinite(pred).all()
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    sub.to_csv(path, index=False)
+    return sub
