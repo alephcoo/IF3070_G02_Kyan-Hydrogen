@@ -22,7 +22,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Unduh `train.csv` dan `test.csv` dari halaman Data kompetisi Kaggle, lalu taruh di folder `data/`.
+Unduh `train.csv`, `test.csv`, dan `sample_submission.csv` dari kompetisi Kaggle Klasifikasi Phishing, lalu taruh ketiganya langsung di folder `data/`.
 
 ## Cara Run
 
