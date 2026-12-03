@@ -13,6 +13,8 @@ from src.naive_bayes import NaiveBayes, PCAScratch
 
 
 def test_gaussian_matches_sklearn():
+    # Pastikan implementasi Gaussian murni cocok dengan GaussianNB scikit-learn
+    # untuk beberapa tingkat smoothing, baik probabilitas maupun kelas prediksi.
     rng = np.random.default_rng(42)
     X = rng.normal(size=(500, 12))
     y = ((X[:, 0] - 0.8 * X[:, 1] + rng.normal(scale=0.5, size=500)) > 0).astype(int)
@@ -26,6 +28,7 @@ def test_gaussian_matches_sklearn():
 
 
 def test_mixed_numeric_categorical_and_missing():
+    # Uji satu dataset campuran: fitur numerik, kategori, dan nilai yang hilang.
     rng = np.random.default_rng(7)
     n = 300
     num1 = rng.normal(loc=1.0, scale=2.0, size=n)
@@ -43,7 +46,8 @@ def test_mixed_numeric_categorical_and_missing():
     assert model.cat_indices_ == [2, 3]
     assert model.num_indices_ == [0, 1]
 
-    # Uji kategori baru (' unseen_tld ') dan nilai hilang saat prediksi
+    # Pastikan kategori yang belum pernah muncul dan NaN saat inferensi tetap
+    # menghasilkan probabilitas valid yang ternormalisasi untuk setiap baris.
     df_test = df_train.iloc[:10].copy()
     df_test.loc[df_test.index[0], "tld"] = "unseen_tld"
     df_test.loc[df_test.index[1], "num2"] = np.nan
@@ -52,7 +56,7 @@ def test_mixed_numeric_categorical_and_missing():
     assert np.all(np.isfinite(proba))
     assert np.allclose(proba.sum(axis=1), 1.0)
 
-    # Uji save / load
+    # Pastikan serialisasi lalu pemuatan ulang mempertahankan hasil model.
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "nb.pkl")
         model.save(p)
@@ -62,19 +66,21 @@ def test_mixed_numeric_categorical_and_missing():
 
 
 def test_pca_scratch_matches_sklearn():
+    # Bandingkan jumlah komponen dan varians PCA dengan scikit-learn.
     rng = np.random.default_rng(123)
     X = rng.normal(size=(200, 15))
     ours = PCAScratch(n_components=0.90).fit(X)
     sk = PCA(n_components=0.90).fit(X)
     assert ours.n_components_ == sk.n_components_
     assert np.allclose(ours.explained_variance_ratio_, sk.explained_variance_ratio_)
-    # Proyeksi PCA identik hingga tanda (+/-) per komponen
+    # Arah komponen PCA boleh terbalik tandanya; karena itu bandingkan magnitudo.
     Z_ours = ours.transform(X)
     Z_sk = sk.transform(X)
     assert np.allclose(np.abs(Z_ours), np.abs(Z_sk))
 
 
 if __name__ == "__main__":
+    # Jalankan semua pemeriksaan ini saat file dieksekusi langsung.
     test_gaussian_matches_sklearn()
     test_mixed_numeric_categorical_and_missing()
     test_pca_scratch_matches_sklearn()

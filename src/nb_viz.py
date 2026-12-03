@@ -10,22 +10,26 @@ import numpy as np
 
 
 def plot_nb_feature_graph(X_train, y_train, feature_names, top_k=12, corr_threshold=0.35, save_path=None):
+    # Konversi ke array numerik agar perhitungan korelasi dapat dilakukan dengan NumPy.
     X = np.asarray(X_train, dtype=np.float64)
     y = np.asarray(y_train, dtype=np.float64)
     names = list(feature_names)
 
-    # Hitung korelasi absolut tiap fitur terhadap target (hanya dari data train)
+    # Korelasi Pearson absolut mengukur kekuatan hubungan linear fitur dengan kelas.
+    # Perhitungan memakai data train saja agar grafik tidak melihat data evaluasi.
     Xc = X - X.mean(axis=0)
     yc = y - y.mean()
     denom = np.sqrt((Xc ** 2).sum(axis=0) * (yc ** 2).sum())
     corr_y = np.divide(np.abs(Xc.T @ yc), denom, out=np.zeros(X.shape[1]), where=denom > 0)
 
+    # Pilih fitur teratas untuk menjaga graf tetap ringkas dan mudah dibaca.
     top_idx = np.argsort(corr_y)[::-1][:top_k]
     sub_X = X[:, top_idx]
     sub_names = [names[i] for i in top_idx]
     sub_cy = corr_y[top_idx]
     corr_mat = np.corrcoef(sub_X, rowvar=False)
 
+    # Letakkan fitur melingkar dengan kelas sebagai simpul pusat.
     angles = np.linspace(0, 2 * np.pi, top_k, endpoint=False) + np.pi / 2
     radius = 1.0
     pos = np.column_stack([radius * np.cos(angles), radius * np.sin(angles)])
@@ -38,7 +42,8 @@ def plot_nb_feature_graph(X_train, y_train, feature_names, top_k=12, corr_thresh
         ax.set_xlim(-1.62, 1.62)
         ax.set_ylim(-1.48, 1.48)
 
-        # Panel kanan: gambar sisi korelasi antarfitur |r| >= corr_threshold terlebih dahulu
+        # Panel kanan menambahkan garis merah untuk pasangan fitur yang berkorelasi
+        # kuat; garis ini menandai hubungan yang tidak digambarkan asumsi Naive Bayes.
         if panel_idx == 1:
             for i in range(top_k):
                 for j in range(i + 1, top_k):
@@ -54,7 +59,8 @@ def plot_nb_feature_graph(X_train, y_train, feature_names, top_k=12, corr_thresh
                             zorder=1,
                         )
 
-        # Sisi terarah dari simpul kelas pusat (target) ke setiap fitur X_i
+        # Panah biru mengikuti struktur Naive Bayes: kelas menjadi induk setiap fitur.
+        # Lebar panah mengikuti kekuatan korelasi fitur terhadap target.
         for i in range(top_k):
             w = float(sub_cy[i])
             dx, dy = pos[i, 0], pos[i, 1]
@@ -74,12 +80,13 @@ def plot_nb_feature_graph(X_train, y_train, feature_names, top_k=12, corr_thresh
                 zorder=2,
             )
 
-        # Simpul pusat: Variabel Kelas (target)
+        # Simpul pusat mewakili variabel kelas yang menjadi target klasifikasi.
         center_circle = plt.Circle((0, 0), 0.19, facecolor="#1e3a8a", edgecolor="#0f172a", lw=1.6, zorder=4)
         ax.add_patch(center_circle)
         ax.text(0, 0, "target\n(Kelas)", ha="center", va="center", color="white", fontsize=9.5, fontweight="bold", zorder=5)
 
-        # Simpul fitur mengelilingi kelas
+        # Tiap simpul fitur diberi label ringkas F1, F2, ...; nama asli dan
+        # korelasinya ditampilkan di luar lingkaran sebagai keterangan.
         for i in range(top_k):
             x, y_coord = pos[i, 0], pos[i, 1]
             node = plt.Circle((x, y_coord), 0.13, facecolor="#ebf8ff", edgecolor="#2b6cb0", lw=1.4, zorder=4)
@@ -121,5 +128,7 @@ def plot_nb_feature_graph(X_train, y_train, feature_names, top_k=12, corr_thresh
     )
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     if save_path is not None:
+        # Simpan gambar jika lokasi keluaran diberikan; tetap kembalikan figure
+        # agar pemanggil bisa menampilkan atau mengatur tampilannya lebih lanjut.
         fig.savefig(save_path, dpi=160, bbox_inches="tight")
     return fig
