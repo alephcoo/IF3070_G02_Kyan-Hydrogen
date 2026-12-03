@@ -4,6 +4,7 @@
     "prec": 0.9358,
     "rec": 0.4702,
     "f1": 0.6259,
+    "nll": 6.8929,
     "auc": 0.8957
   },
   "mixed_gaussian_categorical_nb": {
@@ -16,6 +17,7 @@
     "prec": 0.8401,
     "rec": 0.8412,
     "f1": 0.8407,
+    "nll": 0.4413,
     "auc": 0.8961
   },
   "best_k_from_5fold_cv": 83,
@@ -28,6 +30,7 @@
     "prec": 0.8401,
     "rec": 0.8412,
     "f1": 0.8407,
+    "nll": 0.4396,
     "auc": 0.8963
   },
   "best_pca_nb": {
@@ -38,6 +41,8 @@
     "acc_sklearn": 0.7439,
     "f1_ours": 0.716,
     "f1_sklearn": 0.716,
+    "nll_ours": 0.7754,
+    "nll_sklearn": 0.7754,
     "auc_ours": 0.8525,
     "auc_sklearn": 0.8525
   }
